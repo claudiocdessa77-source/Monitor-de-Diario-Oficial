@@ -219,7 +219,7 @@
       <span id="fb-dot" class="fb-dot"></span>
       <span id="fb-label" class="text-xs" style="color:#9FB3CC;">Verificando…</span>
     </div>
-    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-09-10.1</span>
+    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-09-10.2</span>
   </div>
 </aside>
 
@@ -961,6 +961,27 @@
       await persistBucketFallback("atual", atual.filter(r => r._fbKey !== fbKey));
     }
   }
+  // Inverso de archiveOneRecord: move UM registro de "arquivado" de volta para "atual".
+  async function unarchiveOneRecord(fbKey){
+    if(fbDb){
+      const record = state.archived.find(r => r._fbKey === fbKey);
+      if(!record) return;
+      const rest = Object.assign({}, record); delete rest._fbKey;
+      try{
+        await fbDb.ref().update({
+          [FB_ROOT+"/historico/atual/"+fbKey]: rest,
+          [FB_ROOT+"/historico/arquivado/"+fbKey]: null
+        });
+      }catch(e){ console.error("Falha ao desarquivar registro:", e); }
+    } else {
+      const arquivado = await loadBucketOnce("arquivado");
+      const record = arquivado.find(r => r._fbKey === fbKey);
+      if(!record) return;
+      const atual = await loadBucketOnce("atual");
+      await persistBucketFallback("atual", atual.concat([record]));
+      await persistBucketFallback("arquivado", arquivado.filter(r => r._fbKey !== fbKey));
+    }
+  }
 
   // ---------- base de matrículas x NTE (carregada por planilha, usada para enriquecer os registros) ----------
   async function loadNteBase(){
@@ -1426,7 +1447,9 @@
         '<td class="py-2.5 pr-3 text-xs copyable-cell">'+escapeHtml(it.dataDO||it.portariaData||"—")+'</td>' +
         '<td class="py-2.5 pr-2 text-right no-print">'+(bucket==="atual"
             ? '<button class="btn-archive text-xs" data-key="'+escapeHtml(key)+'" style="color:var(--gold-600);" title="Mover para Arquivado">arquivar</button>'
-            : '<button class="btn-remove text-xs" data-key="'+escapeHtml(key)+'" data-bucket="'+bucket+'" style="color:var(--brick-600);" title="Remover">remover</button>'
+            : '<button class="btn-unarchive text-xs" data-key="'+escapeHtml(key)+'" style="color:var(--navy-800);" title="Mover de volta para Produção">desarquivar</button>' +
+              '<span style="color:var(--paper-border); margin:0 4px;">·</span>' +
+              '<button class="btn-remove text-xs" data-key="'+escapeHtml(key)+'" data-bucket="'+bucket+'" style="color:var(--brick-600);" title="Remover">remover</button>'
           )+'</td>' +
       '</tr>' +
       '<tr class="detail-row'+(isOpen?'':' hidden')+' no-print" id="'+prefix+'-detail-'+idx+'">' +
@@ -2074,6 +2097,15 @@
         const record = state.history.find(r => r._fbKey === key);
         const nome = record ? record.nome : "este registro";
         if(confirm('Mover "'+nome+'" para Arquivado?')) await archiveOneRecord(key);
+        return;
+      }
+      const unarchiveBtn = e.target.closest(".btn-unarchive");
+      if(unarchiveBtn){
+        e.stopPropagation();
+        const key = unarchiveBtn.getAttribute("data-key");
+        const record = state.archived.find(r => r._fbKey === key);
+        const nome = record ? record.nome : "este registro";
+        if(confirm('Mover "'+nome+'" de volta para Produção?')) await unarchiveOneRecord(key);
         return;
       }
       const removeBtn = e.target.closest(".btn-remove");
