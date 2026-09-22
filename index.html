@@ -219,7 +219,7 @@
       <span id="fb-dot" class="fb-dot"></span>
       <span id="fb-label" class="text-xs" style="color:#9FB3CC;">Verificando…</span>
     </div>
-    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-09-10.2</span>
+    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-09-22.1</span>
   </div>
 </aside>
 
@@ -1013,7 +1013,7 @@
   // Persiste o resultado do último processamento (itens do Tier 1/2, data do D.O., trava de
   // arquivamento da sessão) para que um F5 não zere os cards do dashboard nem a fila de revisão.
   async function saveSessionSnapshot(){
-    const snapshot = { todayT1: state.todayT1, todayT2: state.todayT2, currentDoDate: state.currentDoDate, archivedThisSession: state.archivedThisSession };
+    const snapshot = { todayT1: state.todayT1, todayT2: state.todayT2, currentDoDate: state.currentDoDate };
     if(fbDb){ try{ await fbDb.ref(FB_ROOT+"/sessionAtual").set(snapshot); return; }catch(e){ console.error(e); } }
     if(windowStorageAvailable){
       try{
@@ -1028,7 +1028,7 @@
     memoryFallback.sessionAtual = snapshot;
   }
   async function loadSessionSnapshot(){
-    const empty = { todayT1:[], todayT2:[], currentDoDate:null, archivedThisSession:false };
+    const empty = { todayT1:[], todayT2:[], currentDoDate:null };
     if(fbDb){
       try{ const snap = await fbDb.ref(FB_ROOT+"/sessionAtual").once("value"); return snap.exists() ? Object.assign({}, empty, snap.val()) : empty; }
       catch(e){ console.error(e); return empty; }
@@ -1284,7 +1284,6 @@
     config: { tipoKeyword:"aposentadoria", orgaoKeywords:"SEC" },
     todayT1: [], todayT2: [],
     currentDoDate: null,
-    archivedThisSession: false,
     history: [], archived: [],
     historyFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
     archivedFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
@@ -1348,21 +1347,18 @@
 
   // Uma "carga" só arquiva o lote anterior UMA vez, mesmo que produza várias gravações
   // (ex.: itens automáticos do Tier 1 + confirmações manuais do Tier 2 da mesma sessão).
+  // Função pura: só adiciona (com dedup), nunca arquiva. Usada tanto pelo Tier 1 automático
+  // quanto por "Confirmar e registrar" do Tier 2 — arquivar aqui faria uma confirmação manual
+  // esvaziar a lista já existente, o que nunca deve acontecer.
   async function addNewToHistory(items){
     const existingKeys = new Set([
       ...state.history.map(recordDedupKey),
       ...state.archived.map(recordDedupKey)
     ]);
     const toAdd = items.filter(r => !existingKeys.has(recordDedupKey(r)));
-    if(toAdd.length){
-      if(!state.archivedThisSession){
-        await archiveCurrentBatch();
-        state.archivedThisSession = true;
-      }
-      for(const item of toAdd){
-        const stamped = Object.assign({}, item, { dataRegistro: new Date().toISOString() });
-        await pushToBucket("atual", stamped);
-      }
+    for(const item of toAdd){
+      const stamped = Object.assign({}, item, { dataRegistro: new Date().toISOString() });
+      await pushToBucket("atual", stamped);
     }
     return { added: toAdd.length, skipped: items.length - toAdd.length };
   }
@@ -1593,9 +1589,6 @@
       renderReviewList(); renderStats();
       return;
     }
-    // Cada clique em Processar é o início de uma possível carga nova — o arquivamento do lote
-    // anterior (se houver algo genuinamente novo) acontece no máximo uma vez por carga.
-    state.archivedThisSession = false;
     state.currentDoDate = extractMastheadDate(raw);
     const { t1, t2 } = runProcessing(raw, state.currentDoDate);
     state.todayT1 = t1; state.todayT2 = t2;
@@ -1606,6 +1599,11 @@
     const matched = t1.filter(i=>i.isMatch);
     let added=0, skipped=0;
     if(matched.length){
+      // Só arquiva o lote atual se este processamento realmente trouxer gente nova — reprocessar
+      // o mesmo PDF (tudo "já registrado") não deve mexer no que já está em Produção.
+      const existingKeys = new Set([...state.history.map(recordDedupKey), ...state.archived.map(recordDedupKey)]);
+      const temNovidade = matched.some(r => !existingKeys.has(recordDedupKey(r)));
+      if(temNovidade) await archiveCurrentBatch();
       const res = await addNewToHistory(matched);
       added = res.added; skipped = res.skipped;
       renderStats(); renderHistoryTable();
@@ -2204,7 +2202,6 @@
     state.todayT1 = session.todayT1 || [];
     state.todayT2 = session.todayT2 || [];
     state.currentDoDate = session.currentDoDate || null;
-    state.archivedThisSession = session.archivedThisSession || false;
     renderReviewList();
     renderStats();
     wireEvents();
