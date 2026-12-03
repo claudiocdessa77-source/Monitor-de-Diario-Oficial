@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Monitor de Aposentadorias SEC — Diário Oficial BA</title>
+<title>Monitor de Publicação SEC — Diário Oficial BA</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -180,6 +180,11 @@
       background:#EDE7D3 !important; color:#111 !important; font-weight:700 !important; border:1px solid #bbb;
       -webkit-print-color-adjust:exact; print-color-adjust:exact;
     }
+    /* Aposentadoria e Exoneração moram na mesma tela — ao imprimir uma, a outra fica de fora. */
+    body.print-only-aposentadoria #exon-section,
+    body.print-only-aposentadoria #archived-exon-section{ display:none !important; }
+    body.print-only-exoneracao #pessoas-section,
+    body.print-only-exoneracao #arquivado-section{ display:none !important; }
   }
 </style>
 </head>
@@ -194,7 +199,7 @@
       <path d="M22 11 L24.6 18.6 L32.5 18.7 L26.1 23.3 L28.5 31 L22 26.2 L15.5 31 L17.9 23.3 L11.5 18.7 L19.4 18.6 Z" fill="#C29A4B"/>
     </svg>
     <div class="hidden sm:block leading-tight">
-      <p class="f-display text-base" style="color:#F3E7C9;">Monitor de<br>Aposentadorias</p>
+      <p class="f-display text-base" style="color:#F3E7C9;">Monitor de<br>Publicação</p>
       <p class="text-xs mt-1" style="color:#7C93AF;">CPM</p>
     </div>
   </div>
@@ -219,7 +224,7 @@
       <span id="fb-dot" class="fb-dot"></span>
       <span id="fb-label" class="text-xs" style="color:#9FB3CC;">Verificando…</span>
     </div>
-    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-09-22.1</span>
+    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-12-03.2</span>
   </div>
 </aside>
 
@@ -270,16 +275,16 @@
     <div id="review-list" class="space-y-2.5"></div>
   </section>
 
-  <!-- AS PESSOAS: resultado único, sempre visível -->
+  <!-- APOSENTADORIAS: resultado único, sempre visível -->
   <section class="paper-card p-4 sm:p-5" id="pessoas-section">
     <div class="print-header">
-      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Aposentadorias — Pessoas (carga atual)</p>
+      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Publicação — Aposentadorias (carga atual)</p>
       <p class="text-xs" id="print-meta" style="color:#444;"></p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5 justify-between mb-2 no-print">
       <div class="flex items-center gap-2.5">
-        <h2 class="f-display text-lg" style="color:var(--navy-900);">Pessoas</h2>
+        <h2 class="f-display text-lg" style="color:var(--navy-900);">Aposentadorias</h2>
         <span class="f-mono text-xs" style="color:var(--ink-400);" id="history-count-label">0 registros</span>
       </div>
       <div class="flex items-center gap-2.5">
@@ -321,6 +326,67 @@
     </div>
   </section>
 
+  <!-- EXONERAÇÃO: revisão manual (estrutura do ato ainda não validada automaticamente) -->
+  <section id="exon-review-section" class="hidden">
+    <div class="flex items-center gap-2 mb-3">
+      <h2 class="f-display text-lg" style="color:var(--navy-900);">Exonerações para revisão manual</h2>
+      <span class="badge-revisar">confiança baixa</span>
+    </div>
+    <p class="text-xs mb-3" style="color:var(--ink-400);">A palavra-chave de exoneração e o cargo (Diretor/Vice-Diretor) aparecem próximos, mas a extração ainda não é estruturada como a de aposentadoria. Confira o trecho antes de registrar.</p>
+    <div id="exon-review-list" class="space-y-2.5"></div>
+  </section>
+
+  <!-- EXONERAÇÕES DE DIRETOR/VICE-DIRETOR: seção separada das aposentadorias -->
+  <section class="paper-card p-4 sm:p-5" id="exon-section">
+    <div class="print-header">
+      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Publicação — Exonerações de Diretor/Vice-Diretor (carga atual)</p>
+      <p class="text-xs" id="print-meta-exon" style="color:#444;"></p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 justify-between mb-2 no-print">
+      <div class="flex items-center gap-2.5">
+        <h2 class="f-display text-lg" style="color:var(--navy-900);">Exonerações (Diretor/Vice-Diretor)</h2>
+        <span class="f-mono text-xs" style="color:var(--ink-400);" id="exon-count-label">0 registros</span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btn-print-exon" class="btn-ghost rounded-lg px-3.5 py-1.5 text-sm">Imprimir</button>
+        <button id="btn-export-exon" class="btn-ghost rounded-lg px-3.5 py-1.5 text-sm">Exportar (Excel)</button>
+      </div>
+    </div>
+    <div>
+      <div class="scroll-x">
+        <table class="w-full text-sm border-collapse" id="exon-table">
+          <thead class="sticky-head">
+            <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold">Polo</th>
+              <th class="py-2 pr-3 font-bold">NTE</th>
+              <th class="py-2 pr-3 font-bold">Município</th>
+              <th class="py-2 pr-3 font-bold">Unidade</th>
+              <th class="py-2 pr-3 font-bold">Matrícula</th>
+              <th class="py-2 pr-3 font-bold">Nome</th>
+              <th class="py-2 pr-3 font-bold">Cargo</th>
+              <th class="py-2 pr-3 font-bold">Data do D.O.</th>
+              <th class="py-2 pr-2 font-bold no-print"></th>
+            </tr>
+            <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="unidade" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="matricula" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="nome" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="cargo" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"></th>
+              <th class="pb-2 pr-2"></th>
+            </tr>
+          </thead>
+          <tbody id="exon-tbody"></tbody>
+        </table>
+      </div>
+      <p id="exon-empty-msg" class="text-sm py-6 text-center hidden" style="color:var(--ink-400);">Nenhum registro ainda.</p>
+    </div>
+  </section>
+
   </div>
 </div>
 </div>
@@ -336,13 +402,13 @@
 
   <section class="paper-card p-4 sm:p-5" id="arquivado-section">
     <div class="print-header">
-      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Aposentadorias — Arquivado</p>
+      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Publicação — Aposentadorias arquivadas</p>
       <p class="text-xs" id="print-meta-arquivado" style="color:#444;"></p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5 justify-between mb-2 no-print">
       <div class="flex items-center gap-2.5">
-        <h2 class="f-display text-lg" style="color:var(--navy-900);">Arquivado</h2>
+        <h2 class="f-display text-lg" style="color:var(--navy-900);">Aposentadorias arquivadas</h2>
         <span class="f-mono text-xs" style="color:var(--ink-400);" id="archived-count-label">0 registros</span>
       </div>
       <div class="flex items-center gap-2.5">
@@ -384,6 +450,56 @@
     </div>
   </section>
 
+  <section class="paper-card p-4 sm:p-5" id="archived-exon-section">
+    <div class="print-header">
+      <p class="f-display text-lg" style="color:var(--navy-950);">Monitor de Publicação — Exonerações arquivadas</p>
+      <p class="text-xs" id="print-meta-archived-exon" style="color:#444;"></p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 justify-between mb-2 no-print">
+      <div class="flex items-center gap-2.5">
+        <h2 class="f-display text-lg" style="color:var(--navy-900);">Exonerações arquivadas</h2>
+        <span class="f-mono text-xs" style="color:var(--ink-400);" id="archived-exon-count-label">0 registros</span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btn-print-archived-exon" class="btn-ghost rounded-lg px-3.5 py-1.5 text-sm">Imprimir</button>
+        <button id="btn-export-archived-exon" class="btn-ghost rounded-lg px-3.5 py-1.5 text-sm">Exportar (Excel)</button>
+      </div>
+    </div>
+    <div>
+      <div class="scroll-x">
+        <table class="w-full text-sm border-collapse" id="archived-exon-table">
+          <thead class="sticky-head">
+            <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold">Polo</th>
+              <th class="py-2 pr-3 font-bold">NTE</th>
+              <th class="py-2 pr-3 font-bold">Município</th>
+              <th class="py-2 pr-3 font-bold">Unidade</th>
+              <th class="py-2 pr-3 font-bold">Matrícula</th>
+              <th class="py-2 pr-3 font-bold">Nome</th>
+              <th class="py-2 pr-3 font-bold">Cargo</th>
+              <th class="py-2 pr-3 font-bold">Data do D.O.</th>
+              <th class="py-2 pr-2 font-bold no-print"></th>
+            </tr>
+            <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="unidade" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="matricula" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="nome" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"><input data-filter="cargo" type="text" placeholder="filtrar…" class="filter-input"></th>
+              <th class="pb-2 pr-3"></th>
+              <th class="pb-2 pr-2"></th>
+            </tr>
+          </thead>
+          <tbody id="archived-exon-tbody"></tbody>
+        </table>
+      </div>
+      <p id="archived-exon-empty-msg" class="text-sm py-6 text-center hidden" style="color:var(--ink-400);">Nada arquivado ainda.</p>
+    </div>
+  </section>
+
 </div>
 </div>
 <!-- /view-arquivado -->
@@ -404,15 +520,15 @@
   <!-- FONTE: PDF -->
   <section class="paper-card p-5 sm:p-6">
     <h2 class="f-display text-lg mb-1" style="color:var(--navy-900);">Edição do Diário Oficial</h2>
-    <p class="text-xs mb-3" style="color:var(--ink-400);">Baixe o PDF da edição no DOOL e solte, selecione ou cole (Ctrl+V) o arquivo abaixo.</p>
+    <p class="text-xs mb-3" style="color:var(--ink-400);">Baixe o(s) PDF(s) da edição no DOOL e solte, selecione ou cole (Ctrl+V) um ou vários arquivos abaixo. A data do D.O. de cada arquivo é identificada automaticamente para separar os registros de uma edição e de outra.</p>
 
-    <div id="dropzone" class="dropzone p-6 sm:p-8 text-center cursor-pointer" tabindex="0" role="button" aria-label="Selecionar PDF">
-      <input id="file-input" type="file" accept="application/pdf,.pdf" class="hidden">
+    <div id="dropzone" class="dropzone p-6 sm:p-8 text-center cursor-pointer" tabindex="0" role="button" aria-label="Selecionar PDF(s)">
+      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple class="hidden">
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none" class="mx-auto mb-2" style="color:var(--gold-600);">
         <path d="M14 3v14m0 0-5-5m5 5 5-5M5 20v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <p class="text-sm font-medium" style="color:var(--navy-900);">Arraste o PDF aqui, clique para selecionar ou cole com Ctrl+V</p>
-      <p class="text-xs mt-1" style="color:var(--ink-400);">Somente arquivos .pdf</p>
+      <p class="text-sm font-medium" style="color:var(--navy-900);">Arraste um ou mais PDFs aqui, clique para selecionar ou cole com Ctrl+V</p>
+      <p class="text-xs mt-1" style="color:var(--ink-400);">Somente arquivos .pdf — pode selecionar vários de uma vez</p>
     </div>
 
     <div id="pdf-status" class="mt-3 hidden">
@@ -426,9 +542,11 @@
     </div>
     <p id="pdf-error" class="text-sm mt-3 hidden" style="color:var(--brick-600);"></p>
 
+    <div id="pending-files-list" class="mt-3 space-y-1.5 hidden"></div>
+
     <details class="mt-4">
       <summary class="text-xs cursor-pointer select-none" style="color:var(--ink-400);">Texto extraído (clique para revisar ou colar manualmente)</summary>
-      <textarea id="input-text" rows="7" class="w-full rounded-lg p-3 text-sm f-mono resize-y mt-2" style="border:1px solid var(--paper-border); background:var(--paper-50); color:var(--ink-900);" placeholder="O texto extraído do PDF aparece aqui — também pode colar manualmente."></textarea>
+      <textarea id="input-text" rows="7" class="w-full rounded-lg p-3 text-sm f-mono resize-y mt-2" style="border:1px solid var(--paper-border); background:var(--paper-50); color:var(--ink-900);" placeholder="O texto extraído do(s) PDF(s) aparece aqui — também pode colar manualmente. Com vários arquivos carregados, esta área é só para revisão; edite o texto de um único arquivo removendo os demais da lista acima antes de editar."></textarea>
     </details>
 
     <div class="flex flex-wrap items-center gap-2.5 mt-3.5">
@@ -442,9 +560,9 @@
     </div>
   </section>
 
-  <!-- CONFIGURAÇÃO DE BUSCA -->
+  <!-- CONFIGURAÇÃO DE BUSCA: APOSENTADORIA -->
   <section class="paper-card p-5 sm:p-6">
-    <h2 class="f-display text-lg mb-1" style="color:var(--navy-900);">Configuração da busca</h2>
+    <h2 class="f-display text-lg mb-1" style="color:var(--navy-900);">Configuração da busca — Aposentadoria</h2>
     <p class="text-xs mb-3.5" style="color:var(--ink-400);">O sistema procura o ato pelo tipo e depois confirma o órgão. Ajuste se precisar monitorar outra sigla.</p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       <div>
@@ -456,6 +574,24 @@
         <label for="cfg-orgao" class="block text-xs font-semibold mb-1" style="color:var(--navy-900);">Sigla(s) do órgão</label>
         <input id="cfg-orgao" type="text" value="SEC" class="w-full rounded-lg px-3 py-2 text-sm f-mono" style="border:1px solid var(--paper-border);">
         <p class="text-xs mt-1" style="color:var(--ink-400);">separe múltiplas siglas por vírgula ou ponto e vírgula</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURAÇÃO DE BUSCA: EXONERAÇÃO DE DIRETOR/VICE-DIRETOR -->
+  <section class="paper-card p-5 sm:p-6">
+    <h2 class="f-display text-lg mb-1" style="color:var(--navy-900);">Configuração da busca — Exoneração de Diretor/Vice-Diretor</h2>
+    <p class="text-xs mb-3.5" style="color:var(--ink-400);">Busca independente da aposentadoria, feita sobre o mesmo PDF carregado. Como a estrutura desse ato ainda não foi validada, todo resultado aqui vai para a fila de revisão manual — nunca é registrado automaticamente.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div>
+        <label for="cfg-exon-tipo" class="block text-xs font-semibold mb-1" style="color:var(--navy-900);">Palavra-chave do ato</label>
+        <input id="cfg-exon-tipo" type="text" value="exonerar, exoneração" class="w-full rounded-lg px-3 py-2 text-sm" style="border:1px solid var(--paper-border);">
+        <p class="text-xs mt-1" style="color:var(--ink-400);">separe múltiplas palavras por vírgula ou ponto e vírgula</p>
+      </div>
+      <div>
+        <label for="cfg-exon-cargo" class="block text-xs font-semibold mb-1" style="color:var(--navy-900);">Cargo(s) monitorado(s)</label>
+        <input id="cfg-exon-cargo" type="text" value="Diretor, Vice-Diretor" class="w-full rounded-lg px-3 py-2 text-sm" style="border:1px solid var(--paper-border);">
+        <p class="text-xs mt-1" style="color:var(--ink-400);">a sigla do órgão acima (SEC) também é usada para confirmar este ato</p>
       </div>
     </div>
   </section>
@@ -763,6 +899,86 @@
     return candidates;
   }
 
+  // ---------- EXONERAÇÃO DE DIRETOR/VICE-DIRETOR: busca por proximidade ----------
+  // Diferente da aposentadoria, ainda não temos um exemplo real da estrutura desse ato no D.O.
+  // para construir um parser estruturado (como o Tier 1). Por isso, todo resultado aqui é tratado
+  // como baixa confiança e vai sempre para revisão manual — nunca é registrado automaticamente,
+  // mesmo quando nome e cargo são identificados com clareza. A heurística: localizar a palavra-chave
+  // de exoneração, abrir uma janela de texto ao redor, e dentro dela exigir que apareçam também o
+  // cargo monitorado (Diretor ou Vice-Diretor) e a sigla do órgão configurada.
+  function parseExoneracaoCargo(rawInput, exonKeywords, cargoKeywords, orgaoKeywords){
+    const raw = String(rawInput || "").replace(/\s+/g," ").trim();
+    const candidates = [];
+    if(!raw || !exonKeywords.length || !cargoKeywords.length) return candidates;
+
+    const kwAlt = exonKeywords.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+    const kwRe = new RegExp(kwAlt, 'gi');
+    const kwHits = [...raw.matchAll(kwRe)];
+    const WINDOW = 900;
+    const headerRe = /Portaria\s+N[ºo°]\s*([\d]+)\s+de\s+(\d{1,2}\s+de\s+[A-Za-zÀ-ÿ]+\s+de\s+\d{4})/gi;
+    const headers = [...raw.matchAll(headerRe)].map(m => ({ index:m.index, numero:m[1], data:m[2] }));
+    const headerPositions = headers.map(h => h.index);
+    function nearestPrecedingHeader(pos){ let best=null; for(const h of headers){ if(h.index<=pos) best=h; else break; } return best; }
+
+    // Cargos mais longos primeiro, para que "Vice-Diretor" vença "Diretor" quando os dois
+    // aparecem na mesma janela (ex.: a mesma portaria tratando do diretor e do vice).
+    const cargoOrdenado = cargoKeywords.slice().sort((a,b)=>b.length-a.length);
+    const cargoAlt = cargoOrdenado.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+    const cargoRe = new RegExp('(?:'+cargoAlt+')[A-Za-zÀ-ÿ]*', 'i');
+
+    const seenWindows = new Set();
+    for(const hit of kwHits){
+      const pos = hit.index;
+      const start = Math.max(0, pos - 200);
+      let end = pos + WINDOW;
+      const nextHeader = headerPositions.find(h => h > pos);
+      if(nextHeader && nextHeader < end) end = nextHeader;
+      end = Math.min(end, raw.length);
+      const key = start+':'+end;
+      if(seenWindows.has(key)) continue;
+      seenWindows.add(key);
+
+      const windowText = raw.slice(start, end);
+      const cargoMatch = windowText.match(cargoRe);
+      if(!cargoMatch) continue;
+      const hasOrgaoKw = orgaoKeywords.length === 0 ? true : orgaoKeywords.some(k => new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(windowText));
+      if(!hasOrgaoKw) continue;
+
+      const header = nearestPrecedingHeader(pos);
+      const cargo = cargoMatch[0].replace(/\s+/g," ").trim().replace(/^[a-zà-ÿ]/, c=>c.toUpperCase());
+
+      const afterKw = raw.slice(pos, end);
+      const matriculaMatch = afterKw.match(/matr[ií]cula\s*[:\-]?\s*(\d{3,12})/i);
+      const processoMatch = afterKw.match(/proc\.?\s*(?:n[ºo°]\.?)?\s*([\d\.\-\/]{5,40})/i);
+
+      // Nome: tenta o padrão mais comum em atos de pessoal ("EXONERAR NOME, matrícula/do cargo...").
+      // A busca começa DEPOIS da própria palavra-chave (hit[0]) — começando em cima dela, o regex
+      // bateria nela mesma ("EXONERAR," também "parece" um nome em maiúsculas seguido de vírgula).
+      // Sem matrícula/processo para ancorar com mais certeza, a confiança desse campo já nasce baixa
+      // — por isso confirmar sempre exige revisão humana do trecho ao lado.
+      const afterKwForName = raw.slice(pos + hit[0].length, end);
+      const nameAfterRe = /[,:]?\s*([A-ZÀ-Ú][A-ZÀ-Ú'\.\- ]{4,80}?)(?:,|\s+matr[ií]cula|\s+do cargo|\s+da fun[çc][ãa]o)/;
+      const nameMatch = afterKwForName.match(nameAfterRe);
+      const nome = nameMatch ? nameMatch[1].replace(/\s+/g," ").trim() : null;
+
+      // Unidade: texto logo após "<cargo> d[a/o/e(s)]" até a próxima pontuação forte.
+      const unidadeRe = new RegExp(cargoMatch[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*(?:d[eao]s?)?\\s*([A-ZÀ-Ú0-9][^,\\.;]{4,90})', 'i');
+      const unidadeMatch = windowText.match(unidadeRe);
+      const unidadeTexto = unidadeMatch ? unidadeMatch[1].replace(/\s+/g," ").trim() : null;
+
+      candidates.push({
+        tier:'exon', confidence:'baixa', categoria:'exoneracao',
+        nome, matricula: matriculaMatch ? matriculaMatch[1] : null,
+        processo: processoMatch ? processoMatch[1].trim() : null,
+        cargoDetalhe: cargo, unidadeTexto,
+        portariaNumero: header?header.numero:null, portariaData: header?header.data:null,
+        snippet: windowText.slice(0,260).trim() + (windowText.length>260?'…':''),
+        spanStart: start, spanEnd: end
+      });
+    }
+    return candidates;
+  }
+
   // ---------- PDF extraction ----------
   function itemsToPageText(items){
     let text = ""; let lastY = null, lastEndX = null;
@@ -820,7 +1036,7 @@
   const windowStorageAvailable = (typeof window !== "undefined" && window.storage && typeof window.storage.get === "function");
 
   async function loadConfig(){
-    const dflt = { tipoKeyword:"aposentadoria", orgaoKeywords:"SEC" };
+    const dflt = { tipoKeyword:"aposentadoria", orgaoKeywords:"SEC", exonKeyword:"exonerar, exoneração", exonCargos:"Diretor, Vice-Diretor" };
     if(fbDb){
       try{ const snap = await fbDb.ref(FB_ROOT+"/config").once("value"); return snap.exists() ? Object.assign({}, dflt, snap.val()) : dflt; }
       catch(e){ console.error(e); return dflt; }
@@ -922,12 +1138,17 @@
   }
   // Move tudo de "atual" para "arquivado" de uma vez, preservando a mesma chave — chamado logo
   // antes de gravar uma carga genuinamente nova. Nunca apaga: só muda de pasta.
-  async function archiveCurrentBatch(){
+  // categoria (opcional) escopa o arquivamento a só aposentadoria OU só exoneração, para que uma
+  // edição nova de uma categoria não arquive os registros da outra que não tiveram novidade —
+  // cada lista (Aposentadorias / Exonerações) tem seu próprio ciclo de arquivamento, já que agora
+  // são trazidas e mostradas separadamente. Sem argumento, arquiva tudo (comportamento de antes).
+  async function archiveCurrentBatch(categoria){
     const current = await loadBucketOnce("atual");
-    if(!current.length) return;
+    const toArchive = categoria ? current.filter(r => (r.categoria||"aposentadoria") === categoria) : current;
+    if(!toArchive.length) return;
     if(fbDb){
       const updates = {};
-      current.forEach(r => {
+      toArchive.forEach(r => {
         const rest = Object.assign({}, r); delete rest._fbKey;
         updates[FB_ROOT+"/historico/arquivado/"+r._fbKey] = rest;
         updates[FB_ROOT+"/historico/atual/"+r._fbKey] = null;
@@ -935,8 +1156,9 @@
       try{ await fbDb.ref().update(updates); }catch(e){ console.error("Falha ao arquivar lote:", e); }
     } else {
       const arquivado = await loadBucketOnce("arquivado");
-      await persistBucketFallback("arquivado", arquivado.concat(current));
-      await persistBucketFallback("atual", []);
+      await persistBucketFallback("arquivado", arquivado.concat(toArchive));
+      const restantes = categoria ? current.filter(r => (r.categoria||"aposentadoria") !== categoria) : [];
+      await persistBucketFallback("atual", restantes);
     }
   }
   // Move UM registro específico de "atual" para "arquivado" (ação manual por linha, diferente do
@@ -1013,7 +1235,7 @@
   // Persiste o resultado do último processamento (itens do Tier 1/2, data do D.O., trava de
   // arquivamento da sessão) para que um F5 não zere os cards do dashboard nem a fila de revisão.
   async function saveSessionSnapshot(){
-    const snapshot = { todayT1: state.todayT1, todayT2: state.todayT2, currentDoDate: state.currentDoDate };
+    const snapshot = { todayT1: state.todayT1, todayT2: state.todayT2, todayExon: state.todayExon, currentDoDate: state.currentDoDate };
     if(fbDb){ try{ await fbDb.ref(FB_ROOT+"/sessionAtual").set(snapshot); return; }catch(e){ console.error(e); } }
     if(windowStorageAvailable){
       try{
@@ -1028,7 +1250,7 @@
     memoryFallback.sessionAtual = snapshot;
   }
   async function loadSessionSnapshot(){
-    const empty = { todayT1:[], todayT2:[], currentDoDate:null };
+    const empty = { todayT1:[], todayT2:[], todayExon:[], currentDoDate:null };
     if(fbDb){
       try{ const snap = await fbDb.ref(FB_ROOT+"/sessionAtual").once("value"); return snap.exists() ? Object.assign({}, empty, snap.val()) : empty; }
       catch(e){ console.error(e); return empty; }
@@ -1281,19 +1503,36 @@
 
   // ---------- state ----------
   const state = {
-    config: { tipoKeyword:"aposentadoria", orgaoKeywords:"SEC" },
-    todayT1: [], todayT2: [],
+    config: { tipoKeyword:"aposentadoria", orgaoKeywords:"SEC", exonKeyword:"exonerar, exoneração", exonCargos:"Diretor, Vice-Diretor" },
+    todayT1: [], todayT2: [], todayExon: [],
     currentDoDate: null,
+    pendingFiles: [],
     history: [], archived: [],
     historyFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
     archivedFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
+    exonFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
+    archivedExonFilters: { polo:"", nte:"", municipio:"", unidade:"", matricula:"", nome:"", cargo:"" },
     expandedKeys: new Set(),
     historyRenderPending: false,
     archivedRenderPending: false,
     nteBase: { map:{}, count:0, atualizadoEm:null },
     poloBase: { map:{}, count:0, atualizadoEm:null }
   };
-  function recordDedupKey(r){ return r.processo || ('mat:'+r.matricula); }
+  // Registros de aposentadoria sempre marcam categoria:'aposentadoria' explicitamente a partir
+  // desta versão, mas um registro salvo ANTES dela não tem esse campo — por isso a ausência do
+  // campo também conta como aposentadoria, sem precisar de nenhuma migração de dados antigos.
+  // (Não confundir com o campo "tipoAto" já existente, que guarda o texto da fundamentação legal
+  // do Tier 1, ex. "aposentadoria voluntária" — propósito diferente, preservado como estava.)
+  function isAposentadoriaRow(r){ return (r.categoria||"aposentadoria") === "aposentadoria"; }
+  function isExoneracaoRow(r){ return r.categoria === "exoneracao"; }
+  // Processo é o identificador mais confiável; matrícula é o segundo. Quando nenhum dos dois
+  // existe (comum em exoneração de cargo comissionado, sem matrícula destacada no texto), cai
+  // para nome+cargo+data — evita que todos os registros "sem matrícula" colidam na mesma chave.
+  function recordDedupKey(r){
+    if(r.processo) return 'proc:'+r.processo;
+    if(r.matricula) return 'mat:'+r.matricula;
+    return 'semid:'+String(r.nome||"").toUpperCase().trim()+'|'+String(r.cargoDetalhe||"").toUpperCase().trim()+'|'+(r.dataDO||"");
+  }
 
   function lookupReferencia(matricula){
     if(!matricula) return null;
@@ -1311,7 +1550,10 @@
         nte: nte,
         polo: lookupPolo(nte),
         municipio: ref && ref.municipio ? ref.municipio : null,
-        unidade: ref && ref.unidade ? ref.unidade : null
+        // Sem matrícula/lookup (comum em exoneração de cargo comissionado), usa a unidade que o
+        // próprio parser extraiu do texto (it.unidadeTexto) como melhor esforço; para aposentadoria
+        // esse campo nunca existe, então o comportamento continua idêntico ao de antes.
+        unidade: (ref && ref.unidade) ? ref.unidade : (it.unidadeTexto || null)
       });
     });
   }
@@ -1371,10 +1613,21 @@
     document.getElementById("stat-total-num").textContent = state.todayT1.length ? state.todayT1.length : "—";
     document.getElementById("stat-sec-num").textContent = state.todayT1.length ? state.todayT1.filter(i=>i.isMatch).length : "—";
     document.getElementById("stat-review-num").textContent = (state.todayT1.length || state.todayT2.length) ? state.todayT2.length : "—";
-    document.getElementById("stat-hist-num").textContent = state.history.length + state.archived.length;
-    document.getElementById("history-count-label").textContent = state.history.length + (state.history.length===1?" registro":" registros");
+    // Os 4 cards do dashboard são todos sobre Aposentadoria (Tier1/Tier2); Exoneração tem seus
+    // próprios contadores no cabeçalho da sua seção, abaixo, para manter as duas listas separadas.
+    const histApos = state.history.filter(isAposentadoriaRow).length;
+    const archApos = state.archived.filter(isAposentadoriaRow).length;
+    document.getElementById("stat-hist-num").textContent = histApos + archApos;
+    document.getElementById("history-count-label").textContent = histApos + (histApos===1?" registro":" registros");
     const archLabel = document.getElementById("archived-count-label");
-    if(archLabel) archLabel.textContent = state.archived.length + (state.archived.length===1?" registro":" registros");
+    if(archLabel) archLabel.textContent = archApos + (archApos===1?" registro":" registros");
+
+    const histExon = state.history.filter(isExoneracaoRow).length;
+    const archExon = state.archived.filter(isExoneracaoRow).length;
+    const exonLabel = document.getElementById("exon-count-label");
+    if(exonLabel) exonLabel.textContent = histExon + (histExon===1?" registro":" registros");
+    const archExonLabel = document.getElementById("archived-exon-count-label");
+    if(archExonLabel) archExonLabel.textContent = archExon + (archExon===1?" registro":" registros");
   }
   function pulse(el){ el.classList.remove("pulse-once"); void el.offsetWidth; el.classList.add("pulse-once"); }
 
@@ -1399,6 +1652,34 @@
     if(!state.todayT2.length){ section.classList.add("hidden"); return; }
     section.classList.remove("hidden");
     list.innerHTML = state.todayT2.map((c,idx)=>reviewCardHtml(c, idx)).join("");
+  }
+
+  // Exoneração nunca tem Tier 1 estruturado (ver parseExoneracaoCargo), então todo candidato é
+  // revisão manual — por isso o botão de confirmar aparece já quando há NOME (sem exigir
+  // matrícula, que em exoneração de cargo comissionado muitas vezes não aparece no texto).
+  function exonReviewCardHtml(c, idx){
+    const podeConfirmar = !!c.nome;
+    return (
+      '<div class="review-card p-3.5 fade-in" data-exon-review-idx="'+idx+'">' +
+        '<div class="flex flex-wrap items-start justify-between gap-2">' +
+          '<div>' +
+            (c.nome ? '<p class="text-sm font-semibold" style="color:var(--navy-900);">'+escapeHtml(c.nome)+'</p>' : '<p class="text-sm italic" style="color:var(--ink-400);">Nome não identificado automaticamente</p>') +
+            '<p class="text-xs f-mono mt-0.5" style="color:var(--ink-600);">'+escapeHtml(c.cargoDetalhe||"—")+
+              (c.matricula?' · matrícula '+escapeHtml(c.matricula):'')+(c.processo?' · proc. '+escapeHtml(c.processo):'')+
+              (c.unidade?' · '+escapeHtml(c.unidade):'')+'</p>' +
+          '</div>' +
+          (podeConfirmar ? '<button class="btn-small btn-confirm-exon-review" data-exon-review-idx="'+idx+'"'+(c.confirmado?' disabled':'')+'>'+(c.confirmado?'Registrado ✓':'Confirmar e registrar')+'</button>' : '') +
+        '</div>' +
+        '<p class="text-xs mt-2 leading-relaxed" style="color:var(--ink-600);">…'+escapeHtml(c.snippet)+'…</p>' +
+      '</div>'
+    );
+  }
+  function renderExonReviewList(){
+    const section = document.getElementById("exon-review-section");
+    const list = document.getElementById("exon-review-list");
+    if(!state.todayExon.length){ section.classList.add("hidden"); return; }
+    section.classList.remove("hidden");
+    list.innerHTML = state.todayExon.map((c,idx)=>exonReviewCardHtml(c, idx)).join("");
   }
 
   const HISTORY_FILTER_FIELDS = [
@@ -1518,15 +1799,21 @@
   }
   function renderHistoryTable(){
     state.historyRenderPending = false;
-    renderPeopleTable({ sourceRows: state.history, filters: state.historyFilters,
+    renderPeopleTable({ sourceRows: state.history.filter(isAposentadoriaRow), filters: state.historyFilters,
       tbodyId:"history-tbody", emptyMsgId:"history-empty-msg", metaElId:"print-meta",
       prefix:"hist", bucket:"atual", groupByDate:false });
+    renderPeopleTable({ sourceRows: state.history.filter(isExoneracaoRow), filters: state.exonFilters,
+      tbodyId:"exon-tbody", emptyMsgId:"exon-empty-msg", metaElId:"print-meta-exon",
+      prefix:"exon", bucket:"atual", groupByDate:false });
   }
   function renderArchivedTable(){
     state.archivedRenderPending = false;
-    renderPeopleTable({ sourceRows: state.archived, filters: state.archivedFilters,
+    renderPeopleTable({ sourceRows: state.archived.filter(isAposentadoriaRow), filters: state.archivedFilters,
       tbodyId:"archived-tbody", emptyMsgId:"archived-empty-msg", metaElId:"print-meta-arquivado",
       prefix:"arch", bucket:"arquivado", groupByDate:true });
+    renderPeopleTable({ sourceRows: state.archived.filter(isExoneracaoRow), filters: state.archivedExonFilters,
+      tbodyId:"archived-exon-tbody", emptyMsgId:"archived-exon-empty-msg", metaElId:"print-meta-archived-exon",
+      prefix:"archexon", bucket:"arquivado", groupByDate:true });
   }
 
   // ---------- export ----------
@@ -1544,18 +1831,21 @@
   }
 
   // ---------- messages ----------
-  function showProcessMessage(t1Count, secCount, t2Count, added, skipped, tipoKeyword){
+  function showProcessMessage(t1Count, secCount, t2Count, added, skipped, tipoKeyword, fileCount, exonCount){
     const el = document.getElementById("process-msg");
     el.classList.remove("hidden");
+    const prefix = (fileCount && fileCount>1) ? (fileCount+" edições do D.O. processadas · ") : "";
+    const exonSuffix = exonCount>0 ? (" · " + exonCount + (exonCount===1?" exoneração de Diretor/Vice-Diretor para revisar":" exonerações de Diretor/Vice-Diretor para revisar")) : "";
     if(t1Count===0 && t2Count===0){
-      el.textContent = 'Nenhuma ocorrência de "' + (tipoKeyword||"—") + '" foi encontrada no texto extraído.';
+      el.textContent = prefix + 'Nenhuma ocorrência de "' + (tipoKeyword||"—") + '" foi encontrada no texto extraído.' + exonSuffix;
       el.style.color = "var(--ink-600)";
       return;
     }
-    let msg = t1Count + (t1Count===1?" ato identificado":" atos identificados") + " · " + secCount + " confirmado(s) no órgão";
+    let msg = prefix + t1Count + (t1Count===1?" ato identificado":" atos identificados") + " · " + secCount + " confirmado(s) no órgão";
     if(t2Count>0) msg += " · " + t2Count + " para revisar";
     if(added>0) msg += " · " + added + " novo(s) no histórico";
     if(skipped>0) msg += " · " + skipped + " já registrado(s)";
+    msg += exonSuffix;
     el.textContent = msg;
     el.style.color = "var(--navy-800)";
   }
@@ -1577,73 +1867,212 @@
   function runProcessing(rawText, dataDO){
     const tipoKeywords = parseKeywordList(state.config.tipoKeyword, false);
     const orgaoKeywords = parseKeywordList(state.config.orgaoKeywords, true);
-    const t1 = enrichWithNte(parseTier1(rawText, tipoKeywords, orgaoKeywords)).map(r => Object.assign(r, {dataDO}));
-    const t2 = enrichWithNte(parseTier2(rawText, tipoKeywords, orgaoKeywords, t1)).map(r => Object.assign(r, {dataDO}));
-    return { t1, t2 };
+    const t1 = enrichWithNte(parseTier1(rawText, tipoKeywords, orgaoKeywords)).map(r => Object.assign(r, {dataDO, categoria:'aposentadoria'}));
+    const t2 = enrichWithNte(parseTier2(rawText, tipoKeywords, orgaoKeywords, t1)).map(r => Object.assign(r, {dataDO, categoria:'aposentadoria'}));
+
+    // Exoneração de Diretor/Vice-Diretor: busca independente, sobre o mesmo texto, sempre
+    // resultando em candidatos de revisão manual (ver nota em parseExoneracaoCargo).
+    const exonKeywords = parseKeywordList(state.config.exonKeyword, false);
+    const exonCargos = parseKeywordList(state.config.exonCargos, false);
+    const exon = enrichWithNte(parseExoneracaoCargo(rawText, exonKeywords, exonCargos, orgaoKeywords)).map(r => Object.assign(r, {dataDO}));
+
+    return { t1, t2, exon };
+  }
+
+  // Mostra a lista de arquivos já carregados (chips com nome + data do D.O. detectada + remover).
+  // Fica visível sempre que houver 1+ arquivo pendente, inclusive depois de processado, para que
+  // reprocessar (ex.: após mudar a Configuração de busca) continue separando por arquivo/data.
+  function renderPendingFilesList(){
+    const el = document.getElementById("pending-files-list");
+    if(!state.pendingFiles.length){ el.classList.add("hidden"); el.innerHTML = ""; return; }
+    el.classList.remove("hidden");
+    el.innerHTML = state.pendingFiles.map(pf => {
+      const dateLabel = pf.dataDO ? pf.dataDO : '<span style="color:var(--brick-600);">data não identificada</span>';
+      return '<div class="flex items-center justify-between gap-2 text-xs rounded-lg px-3 py-2" style="background:var(--paper-50); border:1px solid var(--paper-border);">'
+        + '<span class="truncate" style="color:var(--navy-900);"><strong class="f-mono">'+escapeHtml(pf.filename)+'</strong> — Data do D.O.: '+dateLabel+'</span>'
+        + '<button type="button" class="pending-file-remove shrink-0 f-mono" data-id="'+pf.id+'" style="color:var(--brick-600);" title="Remover este arquivo da lista">remover</button>'
+        + '</div>';
+    }).join("");
+  }
+  // Mantém a textarea de revisão em sincronia com o(s) arquivo(s) pendente(s): com 1 arquivo, a
+  // textarea É o texto desse arquivo (editável, como no fluxo de sempre); com 2+, vira só uma
+  // visualização concatenada e identificada por arquivo — o processamento usa o texto de cada
+  // arquivo guardado à parte, não um recorte dessa concatenação.
+  function syncTextareaFromPendingFiles(){
+    if(!state.pendingFiles.length) return;
+    const ta = document.getElementById("input-text");
+    if(state.pendingFiles.length === 1){
+      ta.value = state.pendingFiles[0].text;
+      return;
+    }
+    ta.value = state.pendingFiles.map(f =>
+      "===== " + f.filename + " — Data do D.O.: " + (f.dataDO || "não identificada") + " =====\n" + f.text
+    ).join("\n\n");
   }
 
   async function onProcessar(){
+    if(state.pendingFiles.length > 0){
+      await onProcessarMultiplos();
+      return;
+    }
+    // Fluxo original: colagem manual de texto único, sem nenhum PDF carregado via dropzone.
     const raw = document.getElementById("input-text").value;
     if(!raw.trim()){
-      state.todayT1 = []; state.todayT2 = [];
-      renderReviewList(); renderStats();
+      state.todayT1 = []; state.todayT2 = []; state.todayExon = [];
+      renderReviewList(); renderExonReviewList(); renderStats();
       return;
     }
     state.currentDoDate = extractMastheadDate(raw);
-    const { t1, t2 } = runProcessing(raw, state.currentDoDate);
-    state.todayT1 = t1; state.todayT2 = t2;
+    const { t1, t2, exon } = runProcessing(raw, state.currentDoDate);
+    state.todayT1 = t1; state.todayT2 = t2; state.todayExon = exon;
     switchView("producao");
-    renderReviewList(); renderStats();
+    renderReviewList(); renderExonReviewList(); renderStats();
     pulse(document.getElementById("stat-total-num"));
 
     const matched = t1.filter(i=>i.isMatch);
     let added=0, skipped=0;
     if(matched.length){
-      // Só arquiva o lote atual se este processamento realmente trouxer gente nova — reprocessar
-      // o mesmo PDF (tudo "já registrado") não deve mexer no que já está em Produção.
+      // Só arquiva o lote atual de APOSENTADORIA se este processamento realmente trouxer gente
+      // nova — reprocessar o mesmo PDF (tudo "já registrado") não deve mexer no que já está em
+      // Produção, e arquivar aposentadoria nunca mexe nas exonerações já confirmadas (ciclos
+      // de arquivamento independentes, já que agora são trazidas e mostradas separadamente).
       const existingKeys = new Set([...state.history.map(recordDedupKey), ...state.archived.map(recordDedupKey)]);
       const temNovidade = matched.some(r => !existingKeys.has(recordDedupKey(r)));
-      if(temNovidade) await archiveCurrentBatch();
+      if(temNovidade) await archiveCurrentBatch('aposentadoria');
       const res = await addNewToHistory(matched);
       added = res.added; skipped = res.skipped;
       renderStats(); renderHistoryTable();
       pulse(document.getElementById("stat-hist-num"));
     }
-    showProcessMessage(t1.length, matched.length, t2.length, added, skipped, state.config.tipoKeyword);
+    showProcessMessage(t1.length, matched.length, t2.length, added, skipped, state.config.tipoKeyword, undefined, exon.length);
+    await saveSessionSnapshot();
+  }
+
+  // Processa 1+ arquivos carregados via dropzone/seleção/colagem, cada um com seu próprio texto
+  // e sua própria data do D.O. (extraída do cabeçalho daquele arquivo especificamente — nunca de
+  // um blob concatenado, o que quebraria a identificação da data). Os resultados de todos os
+  // arquivos são somados antes de decidir arquivamento, para que subir várias edições de uma vez
+  // conte como um único lote: arquiva a Produção atual no máximo uma vez (só se houver novidade
+  // genuína em qualquer um dos arquivos) e registra tudo de uma vez, já separado por "Data do D.O."
+  // em cada item (mesmo agrupamento por data já usado hoje no Arquivado).
+  async function onProcessarMultiplos(){
+    if(state.pendingFiles.length === 1){
+      const edited = document.getElementById("input-text").value;
+      state.pendingFiles[0].text = edited;
+      if(!edited.trim()){
+        state.pendingFiles = [];
+        renderPendingFilesList();
+        state.todayT1 = []; state.todayT2 = []; state.todayExon = [];
+        renderReviewList(); renderExonReviewList(); renderStats();
+        return;
+      }
+      if(!state.pendingFiles[0].dataDO){
+        state.pendingFiles[0].dataDO = extractMastheadDate(edited);
+        renderPendingFilesList();
+      }
+    }
+
+    const allT1 = [], allT2 = [], allExon = [];
+    const seenInBatch = new Set();
+    for(const pf of state.pendingFiles){
+      if(!pf.text || !pf.text.trim()) continue;
+      const { t1, t2, exon } = runProcessing(pf.text, pf.dataDO);
+      for(const item of t1){
+        if(item.isMatch){
+          const key = recordDedupKey(item);
+          if(seenInBatch.has(key)) continue; // mesma pessoa já veio de outro arquivo deste lote
+          seenInBatch.add(key);
+        }
+        item._arquivoOrigem = pf.filename;
+        allT1.push(item);
+      }
+      for(const item of t2){ item._arquivoOrigem = pf.filename; allT2.push(item); }
+      for(const item of exon){ item._arquivoOrigem = pf.filename; allExon.push(item); }
+    }
+
+    state.todayT1 = allT1; state.todayT2 = allT2; state.todayExon = allExon;
+    state.currentDoDate = (state.pendingFiles.length === 1) ? state.pendingFiles[0].dataDO : null;
+    switchView("producao");
+    renderReviewList(); renderExonReviewList(); renderStats();
+    pulse(document.getElementById("stat-total-num"));
+
+    const matched = allT1.filter(i=>i.isMatch);
+    let added=0, skipped=0;
+    if(matched.length){
+      const existingKeys = new Set([...state.history.map(recordDedupKey), ...state.archived.map(recordDedupKey)]);
+      const temNovidade = matched.some(r => !existingKeys.has(recordDedupKey(r)));
+      if(temNovidade) await archiveCurrentBatch('aposentadoria');
+      const res = await addNewToHistory(matched);
+      added = res.added; skipped = res.skipped;
+      renderStats(); renderHistoryTable();
+      pulse(document.getElementById("stat-hist-num"));
+    }
+    showProcessMessage(allT1.length, matched.length, allT2.length, added, skipped, state.config.tipoKeyword, state.pendingFiles.length, allExon.length);
     await saveSessionSnapshot();
   }
 
   async function onLimpar(){
     document.getElementById("input-text").value = "";
-    state.todayT1 = []; state.todayT2 = []; state.currentDoDate = null;
-    renderReviewList(); renderStats();
+    state.pendingFiles = [];
+    renderPendingFilesList();
+    state.todayT1 = []; state.todayT2 = []; state.todayExon = []; state.currentDoDate = null;
+    renderReviewList(); renderExonReviewList(); renderStats();
     document.getElementById("process-msg").classList.add("hidden");
     showPdfError(null);
     await saveSessionSnapshot();
   }
 
-  async function handlePdfFile(file){
+  // Extrai texto + data do D.O. de 1+ arquivos PDF selecionados/soltos/colados de uma só vez.
+  // Cada arquivo mantém seu próprio texto e sua própria data (state.pendingFiles), para que o
+  // processamento consiga separar os registros de uma edição e de outra mesmo quando vêm juntos.
+  async function handlePdfFiles(fileList){
     showPdfError(null);
-    if(!file){ return; }
-    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name||"");
-    if(!isPdf){ showPdfError("Este arquivo não é um PDF. Selecione o PDF baixado do Diário Oficial."); return; }
-
-    setPdfProgress(true, "Abrindo PDF…", 0);
-    try{
-      const { text, numPages } = await extractTextFromPdf(file, (p, total) => {
-        setPdfProgress(true, "Extraindo texto… página "+p+" de "+total, Math.round((p/total)*100));
-      });
-      document.getElementById("input-text").value = text.trim();
-      setPdfProgress(false);
-      if(text.trim().length < 200){
-        showPdfError("Pouco texto foi extraído deste PDF ("+numPages+" página(s)). Ele pode ser uma versão digitalizada (imagem) — tente colar o texto manualmente ou use a versão HTML do Diário.");
-      }
-      await onProcessar();
-    }catch(err){
-      console.error(err);
-      setPdfProgress(false);
-      showPdfError("Não foi possível ler este PDF. Verifique se o arquivo não está corrompido ou protegido por senha, ou cole o texto manualmente abaixo.");
+    const files = Array.from(fileList || []).filter(Boolean);
+    if(!files.length) return;
+    const pdfFiles = files.filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name||""));
+    const rejectedCount = files.length - pdfFiles.length;
+    if(!pdfFiles.length){
+      showPdfError("Nenhum PDF válido foi selecionado. Selecione o(s) PDF(s) baixado(s) do Diário Oficial.");
+      return;
     }
+
+    let lowTextCount = 0;
+    const errors = [];
+    for(let i=0; i<pdfFiles.length; i++){
+      const file = pdfFiles[i];
+      setPdfProgress(true, "Lendo "+file.name+" ("+(i+1)+" de "+pdfFiles.length+")…", 0);
+      try{
+        const { text, numPages } = await extractTextFromPdf(file, (p, total) => {
+          setPdfProgress(true, "Lendo "+file.name+" ("+(i+1)+" de "+pdfFiles.length+") — página "+p+" de "+total, Math.round((p/total)*100));
+        });
+        const trimmed = text.trim();
+        state.pendingFiles.push({
+          id: "pf_"+Date.now()+"_"+i+"_"+Math.random().toString(36).slice(2,7),
+          filename: file.name,
+          text: trimmed,
+          dataDO: extractMastheadDate(trimmed)
+        });
+        if(trimmed.length < 200) lowTextCount++;
+      }catch(err){
+        console.error(err);
+        errors.push(file.name);
+      }
+    }
+    setPdfProgress(false);
+
+    const msgs = [];
+    if(errors.length) msgs.push('Não foi possível ler: '+errors.join(", ")+'. Verifique se não está(ão) corrompido(s) ou protegido(s) por senha.');
+    if(rejectedCount>0) msgs.push(rejectedCount+' arquivo(s) ignorado(s) por não ser PDF.');
+    if(lowTextCount>0) msgs.push('Pouco texto extraído em '+lowTextCount+' arquivo(s) — pode ser versão digitalizada (imagem). Revise ou cole manualmente.');
+    if(msgs.length) showPdfError(msgs.join(" "));
+
+    syncTextareaFromPendingFiles();
+    renderPendingFilesList();
+    if(state.pendingFiles.length) await onProcessar();
+  }
+  // Mantido para compatibilidade: encaminha para o fluxo de múltiplos arquivos com 1 item só.
+  async function handlePdfFile(file){
+    if(file) await handlePdfFiles([file]);
   }
 
   function renderNteStatus(){
@@ -1954,6 +2383,16 @@
     document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.view === view));
     if(view === "arquivado") renderArchivedTable();
   }
+  // Aposentadoria e Exoneração ficam na mesma tela (Produção e Arquivado); ao imprimir uma seção
+  // específica, aplica por um instante uma classe no body que esconde a seção irmã via CSS
+  // (@media print), e remove essa classe assim que a impressão termina ou é cancelada.
+  function printOnly(bodyClass){
+    document.body.classList.add(bodyClass);
+    const cleanup = () => { document.body.classList.remove(bodyClass); window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+    setTimeout(cleanup, 2000);
+  }
   function updateFbStatus(){
     const dot = document.getElementById("fb-dot");
     const label = document.getElementById("fb-label");
@@ -1965,24 +2404,41 @@
     document.querySelectorAll(".nav-item").forEach(btn => btn.addEventListener("click", ()=> switchView(btn.dataset.view)));
     document.getElementById("btn-processar").addEventListener("click", onProcessar);
     document.getElementById("btn-limpar").addEventListener("click", onLimpar);
-    document.getElementById("btn-exemplo").addEventListener("click", ()=>{ document.getElementById("input-text").value = EXEMPLO; });
+    document.getElementById("btn-exemplo").addEventListener("click", ()=>{
+      state.pendingFiles = [];
+      renderPendingFilesList();
+      document.getElementById("input-text").value = EXEMPLO;
+    });
 
     const cfgTipo = document.getElementById("cfg-tipo");
     const cfgOrgao = document.getElementById("cfg-orgao");
+    const cfgExonTipo = document.getElementById("cfg-exon-tipo");
+    const cfgExonCargo = document.getElementById("cfg-exon-cargo");
     let cfgSaveTimer = null;
     const scheduleCfgSave = ()=>{ clearTimeout(cfgSaveTimer); cfgSaveTimer = setTimeout(()=> saveConfig(state.config), 400); };
     cfgTipo.addEventListener("input", ()=>{ state.config.tipoKeyword = cfgTipo.value; scheduleCfgSave(); });
     cfgOrgao.addEventListener("input", ()=>{ state.config.orgaoKeywords = cfgOrgao.value; scheduleCfgSave(); });
+    cfgExonTipo.addEventListener("input", ()=>{ state.config.exonKeyword = cfgExonTipo.value; scheduleCfgSave(); });
+    cfgExonCargo.addEventListener("input", ()=>{ state.config.exonCargos = cfgExonCargo.value; scheduleCfgSave(); });
 
     // dropzone: click / keyboard / drag / drop / paste
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("file-input");
     dropzone.addEventListener("click", ()=> fileInput.click());
     dropzone.addEventListener("keydown", (e)=>{ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); fileInput.click(); } });
-    fileInput.addEventListener("change", (e)=>{ if(e.target.files[0]) handlePdfFile(e.target.files[0]); });
+    fileInput.addEventListener("change", (e)=>{ if(e.target.files && e.target.files.length) handlePdfFiles(e.target.files); e.target.value = ""; });
     ["dragenter","dragover"].forEach(evt => dropzone.addEventListener(evt, (e)=>{ e.preventDefault(); dropzone.classList.add("drag"); }));
     ["dragleave","drop"].forEach(evt => dropzone.addEventListener(evt, (e)=>{ e.preventDefault(); dropzone.classList.remove("drag"); }));
-    dropzone.addEventListener("drop", (e)=>{ const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) handlePdfFile(f); });
+    dropzone.addEventListener("drop", (e)=>{ const files = e.dataTransfer.files; if(files && files.length) handlePdfFiles(files); });
+    document.getElementById("pending-files-list").addEventListener("click", (e)=>{
+      const btn = e.target.closest(".pending-file-remove");
+      if(!btn) return;
+      const id = btn.getAttribute("data-id");
+      state.pendingFiles = state.pendingFiles.filter(f => f.id !== id);
+      if(state.pendingFiles.length === 0) document.getElementById("input-text").value = "";
+      else syncTextareaFromPendingFiles();
+      renderPendingFilesList();
+    });
 
     const nteFileInput = document.getElementById("nte-file-input");
     document.getElementById("btn-nte-upload").addEventListener("click", ()=> nteFileInput.click());
@@ -2024,7 +2480,7 @@
 
     document.addEventListener("paste", (e)=>{
       const files = e.clipboardData && e.clipboardData.files;
-      if(files && files.length > 0){ e.preventDefault(); handlePdfFile(files[0]); }
+      if(files && files.length > 0){ e.preventDefault(); handlePdfFiles(files); }
     });
 
     const scrollToPessoas = ()=> document.getElementById("pessoas-section").scrollIntoView({behavior:"smooth", block:"start"});
@@ -2043,9 +2499,9 @@
       renderHistoryTable();
     });
     document.getElementById("btn-export-history").addEventListener("click", ()=>{
-      exportToExcel(applyHistoryFilters(state.history.slice(), state.historyFilters), "aposentadorias_atual.xlsx", "Atual");
+      exportToExcel(applyHistoryFilters(state.history.filter(isAposentadoriaRow), state.historyFilters), "aposentadorias_atual.xlsx", "Atual");
     });
-    document.getElementById("btn-print-history").addEventListener("click", ()=> window.print());
+    document.getElementById("btn-print-history").addEventListener("click", ()=> printOnly("print-only-aposentadoria"));
 
     const archivedTableEl = document.getElementById("archived-table");
     if(archivedTableEl){
@@ -2056,9 +2512,34 @@
         renderArchivedTable();
       });
       document.getElementById("btn-export-archived").addEventListener("click", ()=>{
-        exportToExcel(applyHistoryFilters(state.archived.slice(), state.archivedFilters), "aposentadorias_arquivado.xlsx", "Arquivado");
+        exportToExcel(applyHistoryFilters(state.archived.filter(isAposentadoriaRow), state.archivedFilters), "aposentadorias_arquivado.xlsx", "Arquivado");
       });
-      document.getElementById("btn-print-archived").addEventListener("click", ()=> window.print());
+      document.getElementById("btn-print-archived").addEventListener("click", ()=> printOnly("print-only-aposentadoria"));
+    }
+
+    document.getElementById("exon-table").addEventListener("input", (e)=>{
+      const key = e.target.getAttribute("data-filter");
+      if(!key) return;
+      state.exonFilters[key] = e.target.value;
+      renderHistoryTable();
+    });
+    document.getElementById("btn-export-exon").addEventListener("click", ()=>{
+      exportToExcel(applyHistoryFilters(state.history.filter(isExoneracaoRow), state.exonFilters), "exoneracoes_diretor_vice_atual.xlsx", "Atual");
+    });
+    document.getElementById("btn-print-exon").addEventListener("click", ()=> printOnly("print-only-exoneracao"));
+
+    const archivedExonTableEl = document.getElementById("archived-exon-table");
+    if(archivedExonTableEl){
+      archivedExonTableEl.addEventListener("input", (e)=>{
+        const key = e.target.getAttribute("data-filter");
+        if(!key) return;
+        state.archivedExonFilters[key] = e.target.value;
+        renderArchivedTable();
+      });
+      document.getElementById("btn-export-archived-exon").addEventListener("click", ()=>{
+        exportToExcel(applyHistoryFilters(state.archived.filter(isExoneracaoRow), state.archivedExonFilters), "exoneracoes_diretor_vice_arquivado.xlsx", "Arquivado");
+      });
+      document.getElementById("btn-print-archived-exon").addEventListener("click", ()=> printOnly("print-only-exoneracao"));
     }
 
     document.body.addEventListener("click", async (e)=>{
@@ -2077,13 +2558,30 @@
         const c = state.todayT2[idx];
         if(c && c.nome && c.matricula){
           const res = await addNewToHistory([{ nome:c.nome, matricula:c.matricula, processo:null, orgao:null,
-            cargoDetalhe:null, valor:null, tipoAto:null, fundamento:null, nte:c.nte||null, polo:c.polo||null, municipio:c.municipio||null, unidade:c.unidade||null,
-            portariaNumero:c.portariaNumero||null, portariaData:c.portariaData||null, dataDO: state.currentDoDate,
+            cargoDetalhe:null, valor:null, tipoAto:null, fundamento:null, categoria:'aposentadoria', nte:c.nte||null, polo:c.polo||null, municipio:c.municipio||null, unidade:c.unidade||null,
+            portariaNumero:c.portariaNumero||null, portariaData:c.portariaData||null, dataDO: c.dataDO || state.currentDoDate,
             confidence:'baixa', snippet:c.snippet }]);
           renderStats(); renderHistoryTable(); pulse(document.getElementById("stat-hist-num"));
           confirmBtn.textContent = res.added>0 ? "Registrado ✓" : "Já registrado";
           confirmBtn.disabled = true;
           state.todayT2[idx] = Object.assign({}, c, { confirmado:true });
+          await saveSessionSnapshot();
+        }
+        return;
+      }
+      const confirmExonBtn = e.target.closest(".btn-confirm-exon-review");
+      if(confirmExonBtn){
+        const idx = parseInt(confirmExonBtn.getAttribute("data-exon-review-idx"), 10);
+        const c = state.todayExon[idx];
+        if(c && c.nome){
+          const res = await addNewToHistory([{ nome:c.nome, matricula:c.matricula||null, processo:c.processo||null, orgao:null,
+            cargoDetalhe:c.cargoDetalhe||null, valor:null, tipoAto:null, fundamento:null, categoria:'exoneracao', nte:c.nte||null, polo:c.polo||null, municipio:c.municipio||null, unidade:c.unidade||null,
+            portariaNumero:c.portariaNumero||null, portariaData:c.portariaData||null, dataDO: c.dataDO || state.currentDoDate,
+            confidence:'baixa', snippet:c.snippet }]);
+          renderStats(); renderHistoryTable(); pulse(document.getElementById("stat-hist-num"));
+          confirmExonBtn.textContent = res.added>0 ? "Registrado ✓" : "Já registrado";
+          confirmExonBtn.disabled = true;
+          state.todayExon[idx] = Object.assign({}, c, { confirmado:true });
           await saveSessionSnapshot();
         }
         return;
@@ -2193,6 +2691,8 @@
     state.config = await loadConfig();
     document.getElementById("cfg-tipo").value = state.config.tipoKeyword;
     document.getElementById("cfg-orgao").value = state.config.orgaoKeywords;
+    document.getElementById("cfg-exon-tipo").value = state.config.exonKeyword;
+    document.getElementById("cfg-exon-cargo").value = state.config.exonCargos;
     state.nteBase = await loadNteBase();
     renderNteStatus();
     state.poloBase = await migratePoloBaseKeysIfNeeded(await loadPoloBase());
@@ -2201,8 +2701,10 @@
     const session = await loadSessionSnapshot();
     state.todayT1 = session.todayT1 || [];
     state.todayT2 = session.todayT2 || [];
+    state.todayExon = session.todayExon || [];
     state.currentDoDate = session.currentDoDate || null;
     renderReviewList();
+    renderExonReviewList();
     renderStats();
     wireEvents();
     subscribeBucket("atual", onHistoryChanged);
