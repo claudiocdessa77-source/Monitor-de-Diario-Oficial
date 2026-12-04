@@ -224,7 +224,7 @@
       <span id="fb-dot" class="fb-dot"></span>
       <span id="fb-label" class="text-xs" style="color:#9FB3CC;">Verificando…</span>
     </div>
-    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-12-03.2</span>
+    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-12-04.1</span>
   </div>
 </aside>
 
@@ -332,7 +332,7 @@
       <h2 class="f-display text-lg" style="color:var(--navy-900);">Exonerações para revisão manual</h2>
       <span class="badge-revisar">confiança baixa</span>
     </div>
-    <p class="text-xs mb-3" style="color:var(--ink-400);">A palavra-chave de exoneração e o cargo (Diretor/Vice-Diretor) aparecem próximos, mas a extração ainda não é estruturada como a de aposentadoria. Confira o trecho antes de registrar.</p>
+    <p class="text-xs mb-3" style="color:var(--ink-400);">Nome, matrícula, cargo e unidade foram extraídos da tabela da portaria. Por ser o primeiro modelo testado em produção para este tipo de ato, a confirmação ainda é sempre manual — confira o trecho antes de registrar.</p>
     <div id="exon-review-list" class="space-y-2.5"></div>
   </section>
 
@@ -581,7 +581,7 @@
   <!-- CONFIGURAÇÃO DE BUSCA: EXONERAÇÃO DE DIRETOR/VICE-DIRETOR -->
   <section class="paper-card p-5 sm:p-6">
     <h2 class="f-display text-lg mb-1" style="color:var(--navy-900);">Configuração da busca — Exoneração de Diretor/Vice-Diretor</h2>
-    <p class="text-xs mb-3.5" style="color:var(--ink-400);">Busca independente da aposentadoria, feita sobre o mesmo PDF carregado. Como a estrutura desse ato ainda não foi validada, todo resultado aqui vai para a fila de revisão manual — nunca é registrado automaticamente.</p>
+    <p class="text-xs mb-3.5" style="color:var(--ink-400);">Busca independente da aposentadoria, feita sobre o mesmo PDF carregado. Lê a tabela de servidores exonerados (Matrícula/Nome/Cargo/Unidade) e filtra pelo(s) cargo(s) abaixo. Por enquanto, todo resultado vai para a fila de revisão manual — nunca é registrado automaticamente. NTE e Município não são preenchidos para este tipo de registro.</p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       <div>
         <label for="cfg-exon-tipo" class="block text-xs font-semibold mb-1" style="color:var(--navy-900);">Palavra-chave do ato</label>
@@ -899,13 +899,15 @@
     return candidates;
   }
 
-  // ---------- EXONERAÇÃO DE DIRETOR/VICE-DIRETOR: busca por proximidade ----------
-  // Diferente da aposentadoria, ainda não temos um exemplo real da estrutura desse ato no D.O.
-  // para construir um parser estruturado (como o Tier 1). Por isso, todo resultado aqui é tratado
-  // como baixa confiança e vai sempre para revisão manual — nunca é registrado automaticamente,
-  // mesmo quando nome e cargo são identificados com clareza. A heurística: localizar a palavra-chave
-  // de exoneração, abrir uma janela de texto ao redor, e dentro dela exigir que apareçam também o
-  // cargo monitorado (Diretor ou Vice-Diretor) e a sigla do órgão configurada.
+  // ---------- EXONERAÇÃO DE DIRETOR/VICE-DIRETOR: tabela estruturada ----------
+  // Padrão real do D.O. (confirmado com exemplos de atos publicados): um parágrafo de abertura
+  // único por portaria ("...resolve exonerar, com base no(a) ART. ... DO DECRETO Nº..., E LEI
+  // Nº..., o(s) servidor(es) abaixo relacionado(s):") seguido de uma TABELA com colunas
+  // Matrícula | Nome | Cargo | Símbolo | Unidade Organizacional | Data Início — podendo listar
+  // várias pessoas (e às vezes outros cargos, que não interessam) na mesma portaria. Mesmo
+  // identificando nome e matrícula com boa precisão, o resultado ainda vai sempre para revisão
+  // manual: é a primeira vez que esse padrão é usado em produção, e uma tabela de PDF pode vir
+  // com a extração de texto fora de ordem dependendo de como aquele PDF foi gerado.
   function parseExoneracaoCargo(rawInput, exonKeywords, cargoKeywords, orgaoKeywords){
     const raw = String(rawInput || "").replace(/\s+/g," ").trim();
     const candidates = [];
@@ -914,67 +916,70 @@
     const kwAlt = exonKeywords.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
     const kwRe = new RegExp(kwAlt, 'gi');
     const kwHits = [...raw.matchAll(kwRe)];
-    const WINDOW = 900;
     const headerRe = /Portaria\s+N[ºo°]\s*([\d]+)\s+de\s+(\d{1,2}\s+de\s+[A-Za-zÀ-ÿ]+\s+de\s+\d{4})/gi;
     const headers = [...raw.matchAll(headerRe)].map(m => ({ index:m.index, numero:m[1], data:m[2] }));
     const headerPositions = headers.map(h => h.index);
     function nearestPrecedingHeader(pos){ let best=null; for(const h of headers){ if(h.index<=pos) best=h; else break; } return best; }
 
     // Cargos mais longos primeiro, para que "Vice-Diretor" vença "Diretor" quando os dois
-    // aparecem na mesma janela (ex.: a mesma portaria tratando do diretor e do vice).
+    // aparecem na mesma tabela (portaria tratando de diretores e vice-diretores juntos).
     const cargoOrdenado = cargoKeywords.slice().sort((a,b)=>b.length-a.length);
     const cargoAlt = cargoOrdenado.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
-    const cargoRe = new RegExp('(?:'+cargoAlt+')[A-Za-zÀ-ÿ]*', 'i');
 
-    const seenWindows = new Set();
+    // Uma linha da tabela: matrícula, nome, cargo (com possível sufixo de porte, ex. "Porte
+    // Especial N2"), símbolo (sigla curta), unidade organizacional — terminando na coluna "Data
+    // Início", que tanto pode vir como data numérica quanto como o texto "Data da Publicação".
+    // Como o matchAll não exige adjacência, uma linha de outro cargo no meio da tabela é
+    // simplesmente ignorada e a busca continua a partir da linha seguinte.
+    const linhaRe = new RegExp(
+      '(\\d{3,12})\\s+'+                                 // 1: matrícula
+      '([A-ZÀ-Ú][A-ZÀ-Ú\\.\\-\' ]{3,70}?)\\s+'+            // 2: nome
+      '((?:'+cargoAlt+')[A-Za-zÀ-ÿ0-9_ ]*?)\\s+'+          // 3: cargo (+ porte/classe, se houver)
+      '([A-Z]{1,4})\\s+'+                                  // 4: símbolo
+      '([A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{2,70}?)\\s+'+                 // 5: unidade organizacional
+      '(?:\\d{1,2}[\\.\\/]\\d{1,2}[\\.\\/]\\d{2,4}|Data\\s+d[ae]\\s+Publica[çc][ãa]o)',
+      'gi'
+    );
+
+    const seenBlocks = new Set();
     for(const hit of kwHits){
       const pos = hit.index;
-      const start = Math.max(0, pos - 200);
-      let end = pos + WINDOW;
+      const start = Math.max(0, pos - 250);
       const nextHeader = headerPositions.find(h => h > pos);
-      if(nextHeader && nextHeader < end) end = nextHeader;
-      end = Math.min(end, raw.length);
-      const key = start+':'+end;
-      if(seenWindows.has(key)) continue;
-      seenWindows.add(key);
+      const end = Math.min(nextHeader!==undefined?nextHeader:raw.length, pos + 6000, raw.length);
+      const blockKey = start+':'+end;
+      if(seenBlocks.has(blockKey)) continue;
+      seenBlocks.add(blockKey);
 
-      const windowText = raw.slice(start, end);
-      const cargoMatch = windowText.match(cargoRe);
-      if(!cargoMatch) continue;
-      const hasOrgaoKw = orgaoKeywords.length === 0 ? true : orgaoKeywords.some(k => new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(windowText));
+      // Órgão (SEC) é checado perto do início do bloco — é onde o cabeçalho da portaria
+      // ("...SECRETARIA DA EDUCAÇÃO - SEC, no uso de suas atribuições...") normalmente aparece.
+      const nearText = raw.slice(start, Math.min(pos + 400, end));
+      const hasOrgaoKw = orgaoKeywords.length === 0 ? true : orgaoKeywords.some(k => new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(nearText));
       if(!hasOrgaoKw) continue;
 
       const header = nearestPrecedingHeader(pos);
-      const cargo = cargoMatch[0].replace(/\s+/g," ").trim().replace(/^[a-zà-ÿ]/, c=>c.toUpperCase());
+      const blockText = raw.slice(pos, end);
 
-      const afterKw = raw.slice(pos, end);
-      const matriculaMatch = afterKw.match(/matr[ií]cula\s*[:\-]?\s*(\d{3,12})/i);
-      const processoMatch = afterKw.match(/proc\.?\s*(?:n[ºo°]\.?)?\s*([\d\.\-\/]{5,40})/i);
+      // Âncora opcional de início da tabela ("...abaixo relacionado(s):"); se existir, a busca de
+      // linhas começa dali, evitando casar por engano dentro do parágrafo de fundamentação legal.
+      const anchorMatch = blockText.match(/relacionad[oa]s?\s*\(?s?\)?\s*:/i);
+      const searchFrom = anchorMatch ? anchorMatch.index + anchorMatch[0].length : 0;
+      const searchText = blockText.slice(searchFrom);
 
-      // Nome: tenta o padrão mais comum em atos de pessoal ("EXONERAR NOME, matrícula/do cargo...").
-      // A busca começa DEPOIS da própria palavra-chave (hit[0]) — começando em cima dela, o regex
-      // bateria nela mesma ("EXONERAR," também "parece" um nome em maiúsculas seguido de vírgula).
-      // Sem matrícula/processo para ancorar com mais certeza, a confiança desse campo já nasce baixa
-      // — por isso confirmar sempre exige revisão humana do trecho ao lado.
-      const afterKwForName = raw.slice(pos + hit[0].length, end);
-      const nameAfterRe = /[,:]?\s*([A-ZÀ-Ú][A-ZÀ-Ú'\.\- ]{4,80}?)(?:,|\s+matr[ií]cula|\s+do cargo|\s+da fun[çc][ãa]o)/;
-      const nameMatch = afterKwForName.match(nameAfterRe);
-      const nome = nameMatch ? nameMatch[1].replace(/\s+/g," ").trim() : null;
-
-      // Unidade: texto logo após "<cargo> d[a/o/e(s)]" até a próxima pontuação forte.
-      const unidadeRe = new RegExp(cargoMatch[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*(?:d[eao]s?)?\\s*([A-ZÀ-Ú0-9][^,\\.;]{4,90})', 'i');
-      const unidadeMatch = windowText.match(unidadeRe);
-      const unidadeTexto = unidadeMatch ? unidadeMatch[1].replace(/\s+/g," ").trim() : null;
-
-      candidates.push({
-        tier:'exon', confidence:'baixa', categoria:'exoneracao',
-        nome, matricula: matriculaMatch ? matriculaMatch[1] : null,
-        processo: processoMatch ? processoMatch[1].trim() : null,
-        cargoDetalhe: cargo, unidadeTexto,
-        portariaNumero: header?header.numero:null, portariaData: header?header.data:null,
-        snippet: windowText.slice(0,260).trim() + (windowText.length>260?'…':''),
-        spanStart: start, spanEnd: end
-      });
+      const lineMatches = [...searchText.matchAll(linhaRe)];
+      for(const lm of lineMatches){
+        const nome = lm[2].replace(/\s+/g," ").trim();
+        const cargo = lm[3].replace(/\s+/g," ").trim().replace(/^[a-zà-ÿ]/, c=>c.toUpperCase());
+        const unidadeTexto = lm[5].replace(/\s+/g," ").trim();
+        candidates.push({
+          tier:'exon', confidence:'baixa', categoria:'exoneracao',
+          nome, matricula: lm[1], processo:null,
+          cargoDetalhe: cargo, unidadeTexto,
+          portariaNumero: header?header.numero:null, portariaData: header?header.data:null,
+          snippet: blockText.slice(0,320).trim() + (blockText.length>320?'…':''),
+          spanStart: start, spanEnd: end
+        });
+      }
     }
     return candidates;
   }
@@ -1871,10 +1876,14 @@
     const t2 = enrichWithNte(parseTier2(rawText, tipoKeywords, orgaoKeywords, t1)).map(r => Object.assign(r, {dataDO, categoria:'aposentadoria'}));
 
     // Exoneração de Diretor/Vice-Diretor: busca independente, sobre o mesmo texto, sempre
-    // resultando em candidatos de revisão manual (ver nota em parseExoneracaoCargo).
+    // resultando em candidatos de revisão manual (ver nota em parseExoneracaoCargo). Sem
+    // enrichWithNte aqui — por pedido explícito, NTE e Município não são cruzados para este
+    // tipo de registro; a Unidade vem diretamente do texto do ato ("Unidade Organizacional").
     const exonKeywords = parseKeywordList(state.config.exonKeyword, false);
     const exonCargos = parseKeywordList(state.config.exonCargos, false);
-    const exon = enrichWithNte(parseExoneracaoCargo(rawText, exonKeywords, exonCargos, orgaoKeywords)).map(r => Object.assign(r, {dataDO}));
+    const exon = parseExoneracaoCargo(rawText, exonKeywords, exonCargos, orgaoKeywords).map(r => Object.assign(r, {
+      dataDO, nte:null, polo:null, municipio:null, unidade: r.unidadeTexto || null
+    }));
 
     return { t1, t2, exon };
   }
