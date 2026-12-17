@@ -137,6 +137,8 @@
   .filter-input:focus{outline:2px solid var(--gold-500); outline-offset:0;}
   .filter-input::placeholder{color:var(--ink-400);}
   .truncate-cell{max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  /* Coluna Nº: contador de linhas à esquerda (só linhas exibidas; respeita filtros) */
+  .col-num{width:3rem; min-width:3rem; padding-left:.5rem; text-align:right; white-space:nowrap;}
   .note-dot{display:inline-block; width:6px; height:6px; border-radius:999px; background:var(--gold-500); margin-left:6px; vertical-align:middle;}
   .obs-textarea{
     width:100%; min-height:80px; border-radius:8px; padding:9px 11px; font-size:13px;
@@ -224,7 +226,7 @@
       <span id="fb-dot" class="fb-dot"></span>
       <span id="fb-label" class="text-xs" style="color:#9FB3CC;">Verificando…</span>
     </div>
-    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-12-04.1</span>
+    <span class="f-mono text-xs" style="color:#5A6E88;">build 2026-12-17.1</span>
   </div>
 </aside>
 
@@ -297,6 +299,7 @@
         <table class="w-full text-sm border-collapse" id="history-table">
           <thead class="sticky-head">
             <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold col-num" title="Número da linha — conta só as linhas exibidas (respeita os filtros)">Nº</th>
               <th class="py-2 pr-3 font-bold">Polo</th>
               <th class="py-2 pr-3 font-bold">NTE</th>
               <th class="py-2 pr-3 font-bold">Município</th>
@@ -308,6 +311,7 @@
               <th class="py-2 pr-2 font-bold no-print"></th>
             </tr>
             <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3 col-num"></th>
               <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
@@ -358,6 +362,7 @@
         <table class="w-full text-sm border-collapse" id="exon-table">
           <thead class="sticky-head">
             <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold col-num" title="Número da linha — conta só as linhas exibidas (respeita os filtros)">Nº</th>
               <th class="py-2 pr-3 font-bold">Polo</th>
               <th class="py-2 pr-3 font-bold">NTE</th>
               <th class="py-2 pr-3 font-bold">Município</th>
@@ -369,6 +374,7 @@
               <th class="py-2 pr-2 font-bold no-print"></th>
             </tr>
             <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3 col-num"></th>
               <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
@@ -421,6 +427,7 @@
         <table class="w-full text-sm border-collapse" id="archived-table">
           <thead class="sticky-head">
             <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold col-num" title="Número da linha — conta só as linhas exibidas (respeita os filtros)">Nº</th>
               <th class="py-2 pr-3 font-bold">Polo</th>
               <th class="py-2 pr-3 font-bold">NTE</th>
               <th class="py-2 pr-3 font-bold">Município</th>
@@ -432,6 +439,7 @@
               <th class="py-2 pr-2 font-bold no-print"></th>
             </tr>
             <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3 col-num"></th>
               <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
@@ -471,6 +479,7 @@
         <table class="w-full text-sm border-collapse" id="archived-exon-table">
           <thead class="sticky-head">
             <tr class="text-left text-xs" style="color:var(--navy-900); border-bottom:1px solid var(--paper-border); background:#fff;">
+              <th class="py-2 pr-3 font-bold col-num" title="Número da linha — conta só as linhas exibidas (respeita os filtros)">Nº</th>
               <th class="py-2 pr-3 font-bold">Polo</th>
               <th class="py-2 pr-3 font-bold">NTE</th>
               <th class="py-2 pr-3 font-bold">Município</th>
@@ -482,6 +491,7 @@
               <th class="py-2 pr-2 font-bold no-print"></th>
             </tr>
             <tr class="filter-row no-print" style="background:#fff;">
+              <th class="pb-2 pr-3 col-num"></th>
               <th class="pb-2 pr-3"><input data-filter="polo" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="nte" type="text" placeholder="filtrar…" class="filter-input"></th>
               <th class="pb-2 pr-3"><input data-filter="municipio" type="text" placeholder="filtrar…" class="filter-input"></th>
@@ -1719,6 +1729,7 @@
     const hasObs = it.observacoes && it.observacoes.trim();
     return (
       '<tr class="ledger-row ledger-row-sec fade-in" data-detail-target="'+prefix+'-detail-'+idx+'" data-key="'+escapeHtml(key)+'" data-bucket="'+bucket+'">' +
+        '<td class="py-2.5 pr-3 col-num f-mono text-xs" style="color:var(--ink-600);" title="Linha '+(idx+1)+'">'+(idx+1)+'</td>' +
         '<td class="py-2.5 pr-3 copyable-cell">'+escapeHtml(it.polo||"—")+'</td>' +
         '<td class="py-2.5 pr-3 copyable-cell">'+escapeHtml(it.nte||"—")+'</td>' +
         '<td class="py-2.5 pr-3 truncate-cell copyable-cell" title="'+escapeHtml(it.municipio||"")+'">'+escapeHtml(it.municipio||"—")+'</td>' +
@@ -1735,7 +1746,7 @@
           )+'</td>' +
       '</tr>' +
       '<tr class="detail-row'+(isOpen?'':' hidden')+' no-print" id="'+prefix+'-detail-'+idx+'">' +
-        '<td colspan="9" class="pb-3.5 px-3 pt-1">' +
+        '<td colspan="10" class="pb-3.5 px-3 pt-1">' +
           '<label class="text-xs font-semibold block mb-1.5" style="color:var(--navy-900);">Dados de referência</label>' +
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
             '<input class="filter-input detail-edit-input" data-field="polo" placeholder="Polo" value="'+escapeHtml(it.polo||"")+'">' +
@@ -1796,7 +1807,7 @@
       for(const dateKey of dateKeys){
         const groupRows = groups[dateKey].sort((a,b)=> (b.dataRegistro||"").localeCompare(a.dataRegistro||""));
         const label = dateKey === "__sem_data__" ? "Data não identificada" : dateKey;
-        html += '<tr class="date-group-row"><td colspan="9" class="pt-4 pb-1.5 px-1 text-xs font-semibold" style="color:var(--gold-600);">'+escapeHtml(label)+' <span class="font-normal" style="color:var(--ink-400);">— '+groupRows.length+(groupRows.length===1?' registro':' registros')+'</span></td></tr>';
+        html += '<tr class="date-group-row"><td colspan="10" class="pt-4 pb-1.5 px-1 text-xs font-semibold" style="color:var(--gold-600);">'+escapeHtml(label)+' <span class="font-normal" style="color:var(--ink-400);">— '+groupRows.length+(groupRows.length===1?' registro':' registros')+'</span></td></tr>';
         for(const it of groupRows){ html += personRowHtml(it, idx, prefix, bucket); idx++; }
       }
     }
